@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On Point — Client Communication Templates</title>
+<!-- =====================================================================
+     HOW TO EDIT THE TEMPLATES  (read this if Jackson is gone!)
+     ---------------------------------------------------------------------
+     Every template lives in the TEMPLATES array further down in this file.
+     Each one looks like:
+
+        {
+          id:"welcome", phase:"Pre-Construction", name:"Welcome / Kickoff",
+          when:"Right after the contract is signed...",
+          fields:[ ... the blanks the user fills ... ],
+          build:v=>({ subject:`...`, body:`...` })
+        }
+
+     • To change wording: edit the text inside build(). Anything in ${v.xxx}
+       gets replaced by what the user types. Keep the ${...} pieces intact.
+     • To add a blank: add an item to "fields" (see F below for the format)
+       and reference it in build() as ${v.yourNewId}.
+     • To add a whole new template: copy an existing {...} block, give it a
+       new id, and it appears automatically.
+     • Company-wide info (PM name, phone, warranty email) is saved on each
+       person's device under "Your info" — those are the g_* fields.
+     No build step, no server. Just edit and save this file.
+     ===================================================================== -->
+<style>
+  :root{
+    --navy:#1F3A4D; --navy2:#14315c; --blue:#2e6cb5; --bg:#f4f6f9; --card:#fff;
+    --line:#d8dee8; --ink:#1b2533; --muted:#667085; --good:#1f9d57; --chip:#eef2f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:var(--navy);color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:18px;letter-spacing:.3px}
+  header p{margin:3px 0 0;font-size:13px;opacity:.82}
+  .wrap{max-width:1120px;margin:0 auto;padding:16px 16px 60px}
+  .layout{display:grid;grid-template-columns:260px 1fr 1fr;gap:16px;align-items:start}
+  @media(max-width:1000px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 15px 16px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px}
+  /* template picker */
+  .phase{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--blue);
+    font-weight:700;margin:12px 0 5px}
+  .phase:first-child{margin-top:2px}
+  .tpl{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);
+    background:#fff;border-radius:9px;padding:8px 11px;font-size:13px;font-weight:600;color:var(--ink);
+    margin-bottom:6px;line-height:1.3}
+  .tpl small{display:block;font-weight:400;color:var(--muted);font-size:11px;margin-top:2px}
+  .tpl.active{background:var(--blue);border-color:var(--blue);color:#fff}
+  .tpl.active small{color:#dbe8f6}
+  /* fields */
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--ink)}
+  label:first-child{margin-top:0}
+  label .opt{font-weight:400;color:var(--muted);font-size:12px}
+  input,textarea,select{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,108,181,.15)}
+  textarea{resize:vertical;min-height:40px}
+  .hint{font-size:12px;color:var(--muted);margin-top:3px}
+  .when{font-size:12px;color:var(--muted);background:var(--chip);border-radius:8px;
+    padding:8px 10px;margin-bottom:12px}
+  .when b{color:var(--navy)}
+  /* output */
+  .outhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .outhead h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--navy)}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  button.act{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;
+    padding:6px 11px;font-size:12px;font-weight:600;color:var(--blue)}
+  button.act.solid{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.act.done{background:var(--good);border-color:var(--good);color:#fff}
+  .subj{font-size:14px;background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:0 0 10px}
+  .subj b{color:var(--navy)}
+  pre.body{white-space:pre-wrap;font:inherit;background:#fafbfd;border:1px solid var(--line);
+    border-radius:8px;padding:12px 13px;margin:0;font-size:14px}
+  .saved{font-size:12px;color:var(--good);margin-left:6px;opacity:0;transition:opacity .2s}
+  .saved.show{opacity:1}
+  footer{font-size:12px;color:var(--muted);text-align:center;margin-top:24px}
+  @media(max-width:1000px){ .rightcol{margin-top:4px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>On Point Custom Homes — Client Communication Generator</h1>
+  <p>Pick a template, fill the blanks, copy the finished email. Your info saves on this device.</p>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <!-- LEFT: template picker + your info -->
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <h2>Your info <span class="saved" id="savedTag">saved</span></h2>
+        <div id="globals"></div>
+      </div>
+      <div class="card">
+        <h2>Templates</h2>
+        <div id="picker"></div>
+      </div>
+    </div>
+
+    <!-- MIDDLE: fields -->
+    <div class="card">
+      <h2 id="fieldsTitle">Details</h2>
+      <div class="when" id="whenBox"></div>
+      <div id="fields"></div>
+    </div>
+
+    <!-- RIGHT: output -->
+    <div class="card rightcol">
+      <div class="outhead">
+        <h3>Finished email</h3>
+        <div class="btns">
+          <button class="act" data-copy="subject">Copy subject</button>
+          <button class="act solid" data-copy="body">Copy body</button>
+          <button class="act" id="mailBtn">Open in email</button>
+        </div>
+      </div>
+      <div class="subj">Subject: <b id="out_subject"></b></div>
+      <pre class="body" id="out_body"></pre>
+    </div>
+  </div>
+  <footer>Nothing leaves your device. Works offline &mdash; on a phone, tap Share &rarr; Add to Home Screen for one-tap access.</footer>
+</div>
+
+<script>
+const COMPANY = "On Point Custom Homes";
+
+// ---- Global (saved) fields ----
+const GLOBALS = [
+  {id:"g_pmName",  label:"Your name",       ph:"e.g. Jordan Smith"},
+  {id:"g_pmEmail", label:"Your email",      ph:"e.g. jordan@onpoint.com"},
+  {id:"g_pmPhone", label:"Your phone",      ph:"e.g. (555) 123-4567"},
+  {id:"g_warrantyEmail", label:"Warranty email", ph:"e.g. warranty@onpoint.com"},
+  {id:"g_emergency",     label:"Emergency contact", ph:"e.g. (555) 999-0000"},
+];
+
+// ---- Field format ----
+// {id, label, ph:"placeholder", type:"text"|"area"|"select", options:[...], opt:true, showIf:v=>bool}
+const client = {id:"clientFirst", label:"Client first name", ph:"e.g. Sarah"};
+const addr   = {id:"address", label:"Job address", ph:"e.g. 1420 Oak Bend Dr"};
+
+// ---- The 13 templates ----
+const TEMPLATES = [
+// ============ PRE-CONSTRUCTION ============
+{
+  id:"welcome", phase:"Pre-Construction", name:"1. Welcome / Kickoff",
+  when:"Right after the contract is signed, to introduce the team and set expectations.",
+  fields:[client, addr,
+    {id:"selContact", label:"Selections contact", ph:"e.g. Mia Chen"},
+    {id:"startMonth", label:"Start month", ph:"e.g. August 2026"},
+    {id:"endMonth", label:"Estimated completion month", ph:"e.g. May 2027"}],
+  build:v=>({
+    subject:`Welcome to ${COMPANY}`,
+    body:
+`Hi ${v.clientFirst},
+
+Welcome to ${COMPANY}. We are glad to have you, and we are excited to start building at ${v.address}.
+
+Here is who you will be working with and what comes next:
+Project Manager: ${v.g_pmName} (${v.g_pmEmail}, ${v.g_pmPhone})
+Selections contact: ${v.selContact}
+Estimated timeline: ${v.startMonth} through ${v.endMonth}
+
+Over the next few weeks, we will guide you through design and selections, finalize your plans, and begin permitting. ${v.g_pmName} is your primary contact from start to finish, and you will hear from us at every stage.
+
+Two quick housekeeping notes:
+We send updates by email and through ClickUp. Your project invite is on the way.
+Any question, big or small, goes straight to ${v.g_pmName}.
+
+We will reach out soon to schedule your pre-construction meeting. We are looking forward to building with you.
+
+Best,
+${v.g_pmName}
+${COMPANY}`
+  })
+},
+{
+  id:"selection", phase:"Pre-Construction", name:"2. Design Selection Reminder",
+  when:"2 weeks before a selections deadline, with a follow-up 5 days out.",
+  fields:[client, addr,
+    {id:"category", label:"Selection category", ph:"e.g. Cabinet"},
+    {id:"dueDate", label:"Due date", ph:"e.g. March 3"},
+    {id:"milestone", label:"Related milestone", ph:"e.g. your cabinet install in early March"},
+    {id:"item1", label:"Selection item 1", ph:"e.g. Door style"},
+    {id:"item2", label:"Selection item 2", ph:"", opt:true},
+    {id:"item3", label:"Selection item 3", ph:"", opt:true},
+    {id:"portal", label:"Portal / showroom link", ph:"e.g. onpoint.com/portal", opt:true},
+    {id:"adjustBy", label:"Let us know by (3 days before)", ph:"e.g. Feb 28"}],
+  build:v=>{
+    let items = "• "+v.item1;
+    if(v.item2) items += "\n• "+v.item2;
+    if(v.item3) items += "\n• "+v.item3;
+    let portal = v.portal ? `\nYou can browse options here: ${v.portal}.` : "";
+    return {
+    subject:`Selections Due ${v.dueDate}: ${v.category} for ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+Your ${v.category} selections are due by ${v.dueDate}. Hitting this date keeps us on schedule for ${v.milestone}.
+
+Here is what we need from you:
+${items}${portal}
+
+If you would like more time or want to talk through the options, let ${v.g_pmName} know by ${v.adjustBy} so we can adjust the plan.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"permit", phase:"Pre-Construction", name:"3. Permit Update",
+  when:"Whenever permit status changes. Pick the status and only that block shows.",
+  fields:[client, addr,
+    {id:"status", label:"Permit status", type:"select",
+      options:["Approved","Under Review","Revision Requested","Submitted"]},
+    {id:"nextPhase", label:"Next phase (if approved)", ph:"e.g. foundation work", showIf:v=>v.status==="Approved"},
+    {id:"apprDate", label:"Cleared to begin on (date)", ph:"e.g. Aug 12", showIf:v=>v.status==="Approved"},
+    {id:"submitDate", label:"Submitted on (date)", ph:"e.g. July 1", showIf:v=>v.status==="Under Review"||v.status==="Submitted"},
+    {id:"city", label:"City", ph:"e.g. Houston", showIf:v=>v.status==="Under Review"||v.status==="Submitted"},
+    {id:"weeks", label:"Typical review time", ph:"e.g. 3", showIf:v=>v.status==="Under Review"||v.status==="Submitted"},
+    {id:"revItem", label:"Revision item", ph:"e.g. the site drainage plan", showIf:v=>v.status==="Revision Requested"},
+    {id:"resubmit", label:"Expect to resubmit by", ph:"e.g. July 15", showIf:v=>v.status==="Revision Requested"},
+    {id:"addDays", label:"Adds about (days)", ph:"e.g. 5", showIf:v=>v.status==="Revision Requested"},
+    {id:"nextStep", label:"Next step", ph:"e.g. We break ground the following week"}],
+  build:v=>{
+    let block="";
+    if(v.status==="Approved")
+      block=`Good news, our building permit is approved. We are cleared to begin ${v.nextPhase} on ${v.apprDate}.`;
+    else if(v.status==="Under Review"||v.status==="Submitted")
+      block=`We submitted on ${v.submitDate}. The City of ${v.city} typically takes ${v.weeks} weeks to review. We are tracking it and will tell you the moment it clears.`;
+    else if(v.status==="Revision Requested")
+      block=`The city asked for a minor revision to ${v.revItem}. We are handling it now and expect to resubmit by ${v.resubmit}, which adds about ${v.addDays} days to our start.`;
+    return {
+    subject:`Permit Update: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+Here is where permitting stands for ${v.address}.
+Status: ${v.status}
+
+${block}
+
+Next step: ${v.nextStep}
+
+Nothing is needed from you. We will keep you posted.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"precon", phase:"Pre-Construction", name:"4. Pre-Construction Meeting Recap",
+  when:"Same day as the pre-con meeting, to confirm decisions and action items.",
+  fields:[client, addr,
+    {id:"decision1", label:"Decision 1", ph:"e.g. Confirmed final floor plan", type:"area"},
+    {id:"decision2", label:"Decision 2", ph:"", type:"area", opt:true},
+    {id:"clientAction", label:"Client action item + deadline", ph:"e.g. Approve exterior colors by Fri", type:"area"},
+    {id:"ourAction", label:"Our action item + deadline", ph:"e.g. Submit permit by 8/1", type:"area"},
+    {id:"milestone", label:"Upcoming milestone", ph:"e.g. Foundation pour"},
+    {id:"milestoneDate", label:"Target date", ph:"e.g. Aug 20"}],
+  build:v=>{
+    let dec = "• "+v.decision1; if(v.decision2) dec += "\n• "+v.decision2;
+    return {
+    subject:`Pre-Construction Recap: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+Thanks for meeting with us today. Here is a recap of what we covered.
+
+Decisions made:
+${dec}
+
+Your action items:
+• ${v.clientAction}
+
+Our action items:
+• ${v.ourAction}
+
+Upcoming milestones:
+${v.milestone}: ${v.milestoneDate}
+
+If anything looks off or you have questions, just reply here. Otherwise, we are moving full speed ahead.
+
+Talk soon,
+${v.g_pmName}`
+    };
+  }
+},
+// ============ ACTIVE CONSTRUCTION ============
+{
+  id:"weekly", phase:"Active Construction", name:"5. Weekly Field Report Summary",
+  when:"Every week during active construction, even when there is nothing to flag.",
+  fields:[client, addr,
+    {id:"date", label:"Date (MM/DD/YYYY)", ph:"e.g. 07/07/2026"},
+    {id:"done1", label:"Completed this week 1", ph:"e.g. Framing on second floor", type:"area"},
+    {id:"done2", label:"Completed this week 2", ph:"", type:"area", opt:true},
+    {id:"next1", label:"Coming up next week 1", ph:"e.g. Roof dry-in", type:"area"},
+    {id:"next2", label:"Coming up next week 2", ph:"", type:"area", opt:true},
+    {id:"flags", label:"Worth noting", ph:"Leave blank = 'Everything is tracking on schedule.'", type:"area", opt:true},
+    {id:"photos", label:"Photos note", ph:"e.g. Photos linked below", opt:true}],
+  build:v=>{
+    let done="• "+v.done1; if(v.done2) done+="\n• "+v.done2;
+    let next="• "+v.next1; if(v.next2) next+="\n• "+v.next2;
+    let flags = v.flags ? v.flags : "Everything is tracking on schedule.";
+    let photos = v.photos ? "\n"+v.photos : "";
+    return {
+    subject:`Weekly Update: ${v.address} (${v.date})`,
+    body:
+`Hi ${v.clientFirst},
+
+Here is your weekly progress update for ${v.address}.
+
+Completed this week:
+${done}
+
+Coming up next week:
+${next}
+
+Worth noting:
+${flags}${photos}
+
+As always, reach out with any questions.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"change", phase:"Active Construction", name:"6. Change Order Notification",
+  when:"Same day a change order is ready. Priority: urgent or high.",
+  fields:[client, addr,
+    {id:"changeDesc", label:"What is changing (and why)", ph:"e.g. Upgrading to quartz counters per your request", type:"area"},
+    {id:"cost", label:"Cost impact", ph:"e.g. +$3,200"},
+    {id:"sched", label:"Schedule impact", ph:"e.g. Adds 4 days / No impact"},
+    {id:"approveBy", label:"Approval needed by", ph:"e.g. July 12"},
+    {id:"initiator", label:"Initiated by", type:"select", options:["Client-initiated","Builder-initiated"]},
+    {id:"clientDate", label:"Requested on (date)", ph:"e.g. July 8", showIf:v=>v.initiator==="Client-initiated"},
+    {id:"phase", label:"Caught during (phase/inspection)", ph:"e.g. framing inspection", showIf:v=>v.initiator==="Builder-initiated"},
+    {id:"reason", label:"Recommended because", ph:"e.g. prevent future moisture issues", showIf:v=>v.initiator==="Builder-initiated"}],
+  build:v=>{
+    let origin = v.initiator==="Client-initiated"
+      ? `This reflects the change you requested on ${v.clientDate}.`
+      : `We caught this during ${v.phase} and recommend it to ${v.reason}.`;
+    return {
+    subject:`Change Order for Your Review: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+We have a change order ready for your review.
+
+What is changing: ${v.changeDesc}
+Cost impact: ${v.cost}
+Schedule impact: ${v.sched}
+Approval needed by: ${v.approveBy}
+
+${origin}
+
+To approve, just reply to this email. If you would like to talk it through first, call ${v.g_pmName} anytime.
+
+Thanks,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"schedule", phase:"Active Construction", name:"7. Schedule Shift Notice",
+  when:"Same day or next day when a date moves. Priority: high.",
+  fields:[client, addr,
+    {id:"shifted", label:"What shifted", ph:"e.g. Drywall start"},
+    {id:"why", label:"Why", ph:"e.g. Material delay on insulation"},
+    {id:"newTimeline", label:"New timeline", ph:"e.g. Now starting July 18"},
+    {id:"overall", label:"Overall completion", ph:"e.g. No change to final completion"},
+    {id:"downstream", label:"Downstream note", ph:"e.g. We already adjusted the schedule to keep the ripple minimal.", type:"area", opt:true}],
+  build:v=>{
+    let ds = v.downstream ? v.downstream+" " : "";
+    return {
+    subject:`Schedule Update: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+A quick heads-up on a schedule change for ${v.address}.
+
+What shifted: ${v.shifted}
+Why: ${v.why}
+New timeline: ${v.newTimeline}
+Overall completion: ${v.overall}
+
+${ds}Everything else is on track. Nothing is needed from you; we just want you in the loop.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"material", phase:"Active Construction", name:"8. Fill-In / Material Order Update",
+  when:"When a material order is placed, shipped, or received on site.",
+  fields:[client, addr,
+    {id:"category", label:"Category", ph:"e.g. Master bath tile"},
+    {id:"itemDesc", label:"Item description", ph:"e.g. Calacatta Gold marble"},
+    {id:"status", label:"Status", type:"select", options:["Ordered","Shipped","Received on site"]},
+    {id:"eta", label:"ETA (if not on site)", ph:"e.g. July 20", opt:true},
+    {id:"install", label:"Keeps us on track for", ph:"e.g. tile install", opt:true},
+    {id:"installDate", label:"On (date)", ph:"e.g. July 24", opt:true}],
+  build:v=>{
+    let eta = v.eta ? `\nETA: ${v.eta}` : "";
+    let track = (v.install||v.installDate) ? `\nThis keeps us on track for ${v.install||"[install]"} on ${v.installDate||"[date]"}.` : "";
+    return {
+    subject:`Material Update: ${v.category} for ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+A quick update on materials for your project.
+
+Item: ${v.itemDesc}
+Status: ${v.status}${eta}${track}
+
+Nothing is needed from you. Just keeping you posted.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"inspection", phase:"Active Construction", name:"9. Inspection Update",
+  when:"After each inspection, or when one is scheduled or moved.",
+  fields:[client, addr,
+    {id:"type", label:"Inspection type", ph:"e.g. framing / rough mechanical / final"},
+    {id:"result", label:"Result", type:"select", options:["Passed","Scheduled","Rescheduled"]},
+    {id:"nextPhase", label:"Cleared for (next phase)", ph:"e.g. insulation", showIf:v=>v.result==="Passed"},
+    {id:"continueDate", label:"Work continues (day/date)", ph:"e.g. Monday", showIf:v=>v.result==="Passed"},
+    {id:"schedDate", label:"Scheduled for (date)", ph:"e.g. July 15", showIf:v=>v.result==="Scheduled"},
+    {id:"newDate", label:"Rescheduled to (date)", ph:"e.g. July 18", showIf:v=>v.result==="Rescheduled"},
+    {id:"impact", label:"Impact note", ph:"e.g. This shifts insulation by 2 days. (blank = no change)", type:"area", opt:true, showIf:v=>v.result==="Rescheduled"}],
+  build:v=>{
+    let resultLine, block;
+    if(v.result==="Passed"){
+      resultLine="Passed";
+      block=`We passed and are cleared for ${v.nextPhase}. Work continues ${v.continueDate}.`;
+    } else if(v.result==="Scheduled"){
+      resultLine=`Scheduled for ${v.schedDate}`;
+      block=`We are scheduled and will report the result as soon as it is complete.`;
+    } else {
+      resultLine=`Rescheduled to ${v.newDate}`;
+      block= v.impact ? v.impact : `The city moved our inspection to ${v.newDate}. This is routine and does not change our overall timeline.`;
+    }
+    return {
+    subject:`Inspection Update: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+Here is the latest on our inspection.
+Inspection: ${v.type}
+Result: ${resultLine}
+
+${block}
+
+Nothing is needed from you.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+// ============ CLOSEOUT ============
+{
+  id:"punch", phase:"Closeout", name:"10. Punch List Delivery",
+  when:"After the pre-closeout walkthrough, with the list attached.",
+  fields:[client, addr,
+    {id:"walkDate", label:"Walkthrough date", ph:"e.g. July 1"},
+    {id:"total", label:"Total items", ph:"e.g. 12"},
+    {id:"estDone", label:"Estimated completion", ph:"e.g. late July"},
+    {id:"duration", label:"Work over the next", ph:"e.g. 2 weeks"},
+    {id:"spotBy", label:"Send missed items by", ph:"e.g. July 5"}],
+  build:v=>({
+    subject:`Your Punch List: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+We are in the home stretch. Attached is the punch list from our walkthrough on ${v.walkDate}.
+
+Total items: ${v.total}
+Estimated completion: ${v.estDone}
+
+Our team will work through these over the next ${v.duration}, and we will let you know the moment everything is done so we can schedule your final walkthrough.
+
+If you spot anything we missed, send it our way by ${v.spotBy} and we will add it to the list.
+
+Almost there.
+
+Best,
+${v.g_pmName}`
+  })
+},
+{
+  id:"finalwalk", phase:"Closeout", name:"11. Final Walkthrough Scheduling",
+  when:"Once punch list items are nearly complete and you are ready to hand off.",
+  fields:[client, addr,
+    {id:"date", label:"Proposed date", ph:"e.g. July 28"},
+    {id:"time", label:"Proposed time", ph:"e.g. 10:00 AM"},
+    {id:"length", label:"Length", ph:"e.g. 1 to 2 hours"},
+    {id:"superintendent", label:"Superintendent (if joining)", ph:"e.g. Dave Ruiz", opt:true}],
+  build:v=>{
+    let who = v.superintendent ? `${v.g_pmName}, ${v.superintendent}, and you` : `${v.g_pmName} and you`;
+    return {
+    subject:`Let's Schedule Your Final Walkthrough: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+Your home at ${v.address} is ready for its final walkthrough.
+
+Proposed time: ${v.date} at ${v.time}
+Length: About ${v.length}
+Who will be there: ${who}
+
+We will review the completed punch list, walk through your home's systems (HVAC, water heater, and more), and hand off your keys and warranty information.
+
+Does that time work? If not, send a couple of alternatives and we will make it happen.
+
+Exciting stuff.
+
+Best,
+${v.g_pmName}`
+    };
+  }
+},
+{
+  id:"warranty", phase:"Closeout", name:"12. Warranty Handoff",
+  when:"At the final walkthrough, with the full warranty document attached.",
+  fields:[client, addr,
+    {id:"coverage", label:"Coverage", ph:"e.g. 1-yr workmanship, 2-yr mechanical, 10-yr structural"},
+    {id:"startDate", label:"Coverage start", ph:"e.g. Aug 1, 2026"},
+    {id:"endDate", label:"Coverage end", ph:"e.g. Aug 1, 2036"},
+    {id:"respondDays", label:"We respond within (business days)", ph:"e.g. 2"},
+    {id:"covered", label:"What is covered", ph:"e.g. Workmanship defects, mechanical systems, structural", type:"area"},
+    {id:"notCovered", label:"What is not covered", ph:"e.g. Normal wear, homeowner modifications", type:"area"}],
+  build:v=>({
+    subject:`Your Warranty Information: ${v.address}`,
+    body:
+`Hi ${v.clientFirst},
+
+Congratulations on your new home. Here is everything you need to know about your warranty coverage.
+
+Coverage: ${v.coverage}
+Coverage period: ${v.startDate} through ${v.endDate}
+
+To submit a warranty request:
+Email ${v.g_warrantyEmail} with a description and photos.
+Include your address and the affected area of the home.
+We respond within ${v.respondDays} business days.
+
+What is covered: ${v.covered}
+What is not covered: ${v.notCovered}
+
+Key contacts:
+Warranty requests: ${v.g_warrantyEmail}
+Emergencies (active leak, no heat or AC): ${v.g_emergency}
+
+Your full warranty document is attached. Keep it somewhere handy.
+
+Welcome home.
+
+Best,
+${v.g_pmName}
+${COMPANY}`
+  })
+},
+{
+  id:"complete", phase:"Closeout", name:"13. Project Completion / Thank You",
+  when:"When the home is fully complete, after keys are handed off.",
+  fields:[client, addr,
+    {id:"reviewType", label:"Review type", ph:"e.g. Google review"},
+    {id:"reviewLink", label:"Review link", ph:"e.g. onpoint.com/review", opt:true}],
+  build:v=>{
+    let link = v.reviewLink ? ` ${v.reviewLink}` : "";
+    return {
+    subject:`Congratulations, ${v.address} Is Complete`,
+    body:
+`Hi ${v.clientFirst},
+
+It is official: your home at ${v.address} is complete, and we could not be prouder of how it turned out.
+
+Thank you for trusting ${COMPANY} with this build. It has been a pleasure from day one, and we hope you love every detail as much as we enjoyed creating it.
+
+Two quick asks:
+If you are happy with your experience, a ${v.reviewType} would mean a lot.${link}
+If you know someone considering a custom build, we would love an introduction.
+
+And remember, we are not going anywhere. Your warranty is active, and ${v.g_pmName} is always an email away.
+
+Enjoy your new home.
+
+Warmly,
+${v.g_pmName}
+${COMPANY}`
+    };
+  }
+}
+];
+
+// ================= APP LOGIC =================
+const LS="onpoint_clientcomms";
+function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}}
+function save(){localStorage.setItem(LS,JSON.stringify(store));}
+let store=load();
+let active=TEMPLATES[0];
+
+// --- Globals render ---
+const globalsEl=document.getElementById("globals");
+GLOBALS.forEach(g=>{
+  const lab=document.createElement("label");lab.textContent=g.label;
+  const el=document.createElement("input");el.placeholder=g.ph;el.value=store[g.id]||"";
+  el.addEventListener("input",()=>{store[g.id]=el.value;save();flashSaved();render();});
+  globalsEl.appendChild(lab);globalsEl.appendChild(el);
+});
+function flashSaved(){const s=document.getElementById("savedTag");s.classList.add("show");clearTimeout(flashSaved._t);flashSaved._t=setTimeout(()=>s.classList.remove("show"),900);}
+
+// --- Picker render (grouped by phase) ---
+const pickerEl=document.getElementById("picker");
+let lastPhase="";
+TEMPLATES.forEach(t=>{
+  if(t.phase!==lastPhase){lastPhase=t.phase;const h=document.createElement("div");h.className="phase";h.textContent=t.phase;pickerEl.appendChild(h);}
+  const b=document.createElement("button");b.className="tpl"+(t.id===active.id?" active":"");b.dataset.id=t.id;
+  b.innerHTML=t.name;
+  b.onclick=()=>{active=t;[...pickerEl.querySelectorAll('.tpl')].forEach(c=>c.classList.toggle("active",c.dataset.id===t.id));renderFields();render();};
+  pickerEl.appendChild(b);
+});
+
+// --- Fields ---
+const fieldsEl=document.getElementById("fields");
+function fkey(id){return active.id+"__"+id;}
+function curVals(){const v={};active.fields.forEach(f=>{v[f.id]=(store[fkey(f.id)]||"").trim();});
+  // selects default to first option if unset
+  active.fields.forEach(f=>{if(f.type==="select"&&!v[f.id])v[f.id]=f.options[0];});
+  return v;}
+function renderFields(){
+  document.getElementById("fieldsTitle").textContent=active.name.replace(/^\d+\.\s*/,"");
+  document.getElementById("whenBox").innerHTML="<b>When to send.</b> "+active.when;
+  fieldsEl.innerHTML="";
+  const v=curVals();
+  active.fields.forEach(f=>{
+    if(f.showIf && !f.showIf(v)) return;
+    const lab=document.createElement("label");
+    lab.innerHTML=f.label+(f.opt?' <span class="opt">(optional)</span>':'');
+    let el;
+    if(f.type==="select"){
+      el=document.createElement("select");
+      f.options.forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=o;el.appendChild(op);});
+      el.value=store[fkey(f.id)]||f.options[0];
+      el.addEventListener("change",()=>{store[fkey(f.id)]=el.value;save();renderFields();render();});
+    } else {
+      el=document.createElement(f.type==="area"?"textarea":"input");
+      el.placeholder=f.ph;el.rows=2;el.value=store[fkey(f.id)]||"";
+      el.addEventListener("input",()=>{store[fkey(f.id)]=el.value;save();render();});
+    }
+    fieldsEl.appendChild(lab);fieldsEl.appendChild(el);
+  });
+}
+
+// --- Output ---
+function gval(id){return (store[id]||"").trim();}
+function render(){
+  const v={};
+  active.fields.forEach(f=>{
+    let raw=(store[fkey(f.id)]||"").trim();
+    if(f.type==="select") raw=raw||f.options[0];
+    v[f.id]= raw ? raw : (f.opt ? "" : "["+f.label+"]");
+  });
+  v.g_pmName=gval("g_pmName")||"[Your name]";
+  v.g_pmEmail=gval("g_pmEmail")||"[Your email]";
+  v.g_pmPhone=gval("g_pmPhone")||"[Your phone]";
+  v.g_warrantyEmail=gval("g_warrantyEmail")||"[Warranty email]";
+  v.g_emergency=gval("g_emergency")||"[Emergency contact]";
+  const o=active.build(v);
+  document.getElementById("out_subject").textContent=o.subject;
+  document.getElementById("out_body").textContent=o.body;
+  render._last=o;
+}
+
+// --- Buttons ---
+document.querySelectorAll("button[data-copy]").forEach(btn=>{
+  btn.onclick=()=>{
+    const o=render._last;const txt=btn.dataset.copy==="subject"?o.subject:o.body;
+    navigator.clipboard.writeText(txt).then(()=>{
+      const old=btn.textContent;btn.textContent="Copied!";btn.classList.add("done");
+      setTimeout(()=>{btn.textContent=old;btn.classList.remove("done");},1200);
+    });
+  };
+});
+document.getElementById("mailBtn").onclick=()=>{
+  const o=render._last;
+  window.location.href="mailto:?subject="+encodeURIComponent(o.subject)+"&body="+encodeURIComponent(o.body);
+};
+
+renderFields();render();
+</script>
+</body>
+</html>
