@@ -149,39 +149,7 @@ const addr   = {id:"address", label:"Job address", ph:"e.g. 1420 Oak Bend Dr"};
 const TEMPLATES = [
 // ============ PRE-CONSTRUCTION ============
 {
-  id:"welcome", phase:"Pre-Construction", name:"1. Welcome / Kickoff",
-  when:"Right after the contract is signed, to introduce the team and set expectations.",
-  fields:[client, addr,
-    {id:"selContact", label:"Selections contact", ph:"e.g. Mia Chen"},
-    {id:"startMonth", label:"Start month", ph:"e.g. August 2026"},
-    {id:"endMonth", label:"Estimated completion month", ph:"e.g. May 2027"}],
-  build:v=>({
-    subject:`Welcome to ${COMPANY}`,
-    body:
-`Hi ${v.clientFirst},
-
-Welcome to ${COMPANY}. We are glad to have you, and we are excited to start building at ${v.address}.
-
-Here is who you will be working with and what comes next:
-Project Manager: ${v.g_pmName} (${v.g_pmEmail}, ${v.g_pmPhone})
-Selections contact: ${v.selContact}
-Estimated timeline: ${v.startMonth} through ${v.endMonth}
-
-Over the next few weeks, we will guide you through design and selections, finalize your plans, and begin permitting. ${v.g_pmName} is your primary contact from start to finish, and you will hear from us at every stage.
-
-Two quick housekeeping notes:
-We send updates by email and through ClickUp. Your project invite is on the way.
-Any question, big or small, goes straight to ${v.g_pmName}.
-
-We will reach out soon to schedule your pre-construction meeting. We are looking forward to building with you.
-
-Best,
-${v.g_pmName}
-${COMPANY}`
-  })
-},
-{
-  id:"selection", phase:"Pre-Construction", name:"2. Design Selection Reminder",
+  id:"selection", phase:"Pre-Construction", name:"1. Design Selection Reminder",
   when:"2 weeks before a selections deadline, with a follow-up 5 days out.",
   fields:[client, addr,
     {id:"category", label:"Selection category", ph:"e.g. Cabinet"},
@@ -215,7 +183,7 @@ ${v.g_pmName}`
   }
 },
 {
-  id:"permit", phase:"Pre-Construction", name:"3. Permit Update",
+  id:"permit", phase:"Pre-Construction", name:"2. Permit Update",
   when:"Whenever permit status changes. Pick the status and only that block shows.",
   fields:[client, addr,
     {id:"status", label:"Permit status", type:"select",
@@ -257,7 +225,7 @@ ${v.g_pmName}`
   }
 },
 {
-  id:"precon", phase:"Pre-Construction", name:"4. Pre-Construction Meeting Recap",
+  id:"precon", phase:"Pre-Construction", name:"3. Pre-Construction Meeting Recap",
   when:"Same day as the pre-con meeting, to confirm decisions and action items.",
   fields:[client, addr,
     {id:"decision1", label:"Decision 1", ph:"e.g. Confirmed final floor plan", type:"area"},
@@ -296,7 +264,7 @@ ${v.g_pmName}`
 },
 // ============ ACTIVE CONSTRUCTION ============
 {
-  id:"weekly", phase:"Active Construction", name:"5. Weekly Field Report Summary",
+  id:"weekly", phase:"Active Construction", name:"4. Weekly Field Report Summary",
   when:"Every week during active construction, even when there is nothing to flag.",
   fields:[client, addr,
     {id:"date", label:"Date (MM/DD/YYYY)", ph:"e.g. 07/07/2026"},
@@ -335,74 +303,7 @@ ${v.g_pmName}`
   }
 },
 {
-  id:"change", phase:"Active Construction", name:"6. Change Order Notification",
-  when:"Same day a change order is ready. Priority: urgent or high.",
-  fields:[client, addr,
-    {id:"changeDesc", label:"What is changing (and why)", ph:"e.g. Upgrading to quartz counters per your request", type:"area"},
-    {id:"cost", label:"Cost impact", ph:"e.g. +$3,200"},
-    {id:"sched", label:"Schedule impact", ph:"e.g. Adds 4 days / No impact"},
-    {id:"approveBy", label:"Approval needed by", ph:"e.g. July 12"},
-    {id:"initiator", label:"Initiated by", type:"select", options:["Client-initiated","Builder-initiated"]},
-    {id:"clientDate", label:"Requested on (date)", ph:"e.g. July 8", showIf:v=>v.initiator==="Client-initiated"},
-    {id:"phase", label:"Caught during (phase/inspection)", ph:"e.g. framing inspection", showIf:v=>v.initiator==="Builder-initiated"},
-    {id:"reason", label:"Recommended because", ph:"e.g. prevent future moisture issues", showIf:v=>v.initiator==="Builder-initiated"}],
-  build:v=>{
-    let origin = v.initiator==="Client-initiated"
-      ? `This reflects the change you requested on ${v.clientDate}.`
-      : `We caught this during ${v.phase} and recommend it to ${v.reason}.`;
-    return {
-    subject:`Change Order for Your Review: ${v.address}`,
-    body:
-`Hi ${v.clientFirst},
-
-We have a change order ready for your review.
-
-What is changing: ${v.changeDesc}
-Cost impact: ${v.cost}
-Schedule impact: ${v.sched}
-Approval needed by: ${v.approveBy}
-
-${origin}
-
-To approve, just reply to this email. If you would like to talk it through first, call ${v.g_pmName} anytime.
-
-Thanks,
-${v.g_pmName}`
-    };
-  }
-},
-{
-  id:"schedule", phase:"Active Construction", name:"7. Schedule Shift Notice",
-  when:"Same day or next day when a date moves. Priority: high.",
-  fields:[client, addr,
-    {id:"shifted", label:"What shifted", ph:"e.g. Drywall start"},
-    {id:"why", label:"Why", ph:"e.g. Material delay on insulation"},
-    {id:"newTimeline", label:"New timeline", ph:"e.g. Now starting July 18"},
-    {id:"overall", label:"Overall completion", ph:"e.g. No change to final completion"},
-    {id:"downstream", label:"Downstream note", ph:"e.g. We already adjusted the schedule to keep the ripple minimal.", type:"area", opt:true}],
-  build:v=>{
-    let ds = v.downstream ? v.downstream+" " : "";
-    return {
-    subject:`Schedule Update: ${v.address}`,
-    body:
-`Hi ${v.clientFirst},
-
-A quick heads-up on a schedule change for ${v.address}.
-
-What shifted: ${v.shifted}
-Why: ${v.why}
-New timeline: ${v.newTimeline}
-Overall completion: ${v.overall}
-
-${ds}Everything else is on track. Nothing is needed from you; we just want you in the loop.
-
-Best,
-${v.g_pmName}`
-    };
-  }
-},
-{
-  id:"material", phase:"Active Construction", name:"8. Fill-In / Material Order Update",
+  id:"material", phase:"Active Construction", name:"5. Fill-In / Material Order Update",
   when:"When a material order is placed, shipped, or received on site.",
   fields:[client, addr,
     {id:"category", label:"Category", ph:"e.g. Master bath tile"},
@@ -432,7 +333,7 @@ ${v.g_pmName}`
   }
 },
 {
-  id:"inspection", phase:"Active Construction", name:"9. Inspection Update",
+  id:"inspection", phase:"Active Construction", name:"6. Inspection Update",
   when:"After each inspection, or when one is scheduled or moved.",
   fields:[client, addr,
     {id:"type", label:"Inspection type", ph:"e.g. framing / rough mechanical / final"},
@@ -474,7 +375,7 @@ ${v.g_pmName}`
 },
 // ============ CLOSEOUT ============
 {
-  id:"punch", phase:"Closeout", name:"10. Punch List Delivery",
+  id:"punch", phase:"Closeout", name:"7. Punch List Delivery",
   when:"After the pre-closeout walkthrough, with the list attached.",
   fields:[client, addr,
     {id:"walkDate", label:"Walkthrough date", ph:"e.g. July 1"},
@@ -503,7 +404,7 @@ ${v.g_pmName}`
   })
 },
 {
-  id:"finalwalk", phase:"Closeout", name:"11. Final Walkthrough Scheduling",
+  id:"finalwalk", phase:"Closeout", name:"8. Final Walkthrough Scheduling",
   when:"Once punch list items are nearly complete and you are ready to hand off.",
   fields:[client, addr,
     {id:"date", label:"Proposed date", ph:"e.g. July 28"},
@@ -535,7 +436,7 @@ ${v.g_pmName}`
   }
 },
 {
-  id:"warranty", phase:"Closeout", name:"12. Warranty Handoff",
+  id:"warranty", phase:"Closeout", name:"9. Warranty Handoff",
   when:"At the final walkthrough, with the full warranty document attached.",
   fields:[client, addr,
     {id:"coverage", label:"Coverage", ph:"e.g. 1-yr workmanship, 2-yr mechanical, 10-yr structural"},
@@ -576,7 +477,7 @@ ${COMPANY}`
   })
 },
 {
-  id:"complete", phase:"Closeout", name:"13. Project Completion / Thank You",
+  id:"complete", phase:"Closeout", name:"10. Project Completion / Thank You",
   when:"When the home is fully complete, after keys are handed off.",
   fields:[client, addr,
     {id:"reviewType", label:"Review type", ph:"e.g. Google review"},
